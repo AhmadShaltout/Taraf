@@ -7,7 +7,7 @@ textarea,input{width:100%;font:inherit;border:1px solid #d5dbe5;border-radius:6p
 <script src="https://accounts.google.com/gsi/client" async></script></head><body>
 <h1>طرف الخيط</h1><div id="app"></div>
 <script>
-const CID="470912592684-b0qdtn5had3j06a0m84m70m345p48q94.apps.googleusercontent.com",MODEL="gemini-2.5-flash",SC="https://www.googleapis.com/auth/drive.appdata";
+const CID="PUT_CLIENT_ID_HERE",MODEL0="gemini-4-hydrogen",FB="gemini-3.5-flash-lite",SC="https://www.googleapis.com/auth/drive.appdata";
 const STYLE=`You write episodes for the Arabic YouTube channel 'طرف الخيط' (history of inventions; voice-only narration over stock footage; 15-25 minutes total). Rules:
 - Language: simple everyday street Egyptian Arabic, like telling a friend a real story at a coffee shop. No classical or literary words. Written to be HEARD, never read. Short sentences.
 - Style like El-Da7ee7: personal reactions mid-narration, comparisons to things today's viewer knows (social media, games, movies), talking directly to the viewer, real excitement and shock, light comedy, suspense every minute.
@@ -22,9 +22,10 @@ let S={eps:[]};try{S=JSON.parse(localStorage.tk)||S}catch(e){}
 const sv=()=>localStorage.tk=JSON.stringify(S),K=()=>localStorage.gk,run=new Set(),notes={};let ib=false,msg="";
 const ep=id=>S.eps.find(e=>e.id==id),today=()=>new Date().toISOString().slice(0,10);
 const sleep=t=>new Promise(z=>setTimeout(z,t));
-async function ai(p,search){const body={contents:[{parts:[{text:p}]}]};if(search)body.tools=[{google_search:{}}];
- for(let i=0;i<6;i++){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${K()}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function ai(p,search){let m=localStorage.gm||MODEL0;const body={contents:[{parts:[{text:p}]}]};if(search)body.tools=[{google_search:{}}];
+ for(let i=0;i<6;i++){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${K()}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(r.ok){const j=await r.json();return j.candidates[0].content.parts.map(x=>x.text||'').join('')}
+  if(r.status==404&&m!=FB){m=FB;continue}
   if([429,500,503].includes(r.status)){await sleep(30000*(i+1));continue}
   if(search){delete body.tools;search=false;continue}
   throw new Error((await r.text()).slice(0,300))}
@@ -57,7 +58,8 @@ const ST={planning:"بيبحث ويجهّز المخطط…",awaiting:"مستن�
 function draw(){const A=document.getElementById('app');A.replaceChildren();
  if(!K()){const i=E('input');i.placeholder="الصق مفتاح Gemini هنا";const b=B("حفظ",()=>{localStorage.gk=i.value.trim();draw();if(!S.ideas)genIdeas()});A.append(E('p',"مفتاح Gemini بيتخزن على الجهاز ده بس.","m"),i,b);return}
  const st=document.createElement('details');st.append(E('summary',"إعدادات"));const x=E('textarea');x.rows=4;x.placeholder="مشاهد وافقت عليها كأمثلة للأسلوب (اختياري)";x.value=localStorage.ex||"";x.oninput=()=>localStorage.ex=x.value;
- st.append(x,B("تغيير المفتاح",()=>{localStorage.removeItem('gk');draw()},1),B("استرجاع الحلقات من Drive",restore,1));A.append(st);
+ const m=E('input');m.placeholder="اسم النموذج (الافتراضي "+MODEL0+")";m.value=localStorage.gm||"";m.onchange=()=>localStorage.gm=m.value.trim();
+ st.append(x,m,B("تغيير المفتاح",()=>{localStorage.removeItem('gk');draw()},1),B("استرجاع الحلقات من Drive",restore,1));A.append(st);
  if(S.ideas?.date!=today()&&!ib&&!msg)genIdeas();
  A.append(E('h2',"أفكار اليوم"));if(ib)A.append(E('p',"بيفكّر في أفكار جديدة…","m"));if(msg)A.append(E('p',"خطأ: "+msg,"m"));
  (S.ideas?.items||[]).forEach(i=>{const c=E('div',null,'c');c.append(E('b',i.invention),E('div',i.idea),E('div',"أقدم جذر: "+i.oldest,'m'),E('div',`الصدمة ${i.shock}/10 — ${i.why}`,'m'),
